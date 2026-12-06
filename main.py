@@ -66,17 +66,25 @@ def check_whole_png(data):
         fail("entry.png has no IEND chunk")
     if offset != len(data):
         fail("entry.png has %d trailing bytes after IEND" % (len(data) - offset))
+    return width, height
 
 
 def main():
     data = read_image()
-    check_whole_png(data)
+    width, height = check_whole_png(data)
     out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR") or "/output"
     os.makedirs(out_dir, exist_ok=True)
     target = os.path.join(out_dir, "entry.png")
     with open(target, "wb") as handle:
         handle.write(data)
-    print("wrote %s (%d bytes)" % (target, len(data)))
+    # Read the output back and confirm it is byte for byte the image
+    # we validated: a partial or corrupted write must fail loudly
+    # instead of handing the grader a broken file.
+    with open(target, "rb") as handle:
+        written = handle.read()
+    if written != data:
+        fail("wrote %s but the bytes on disk differ from entry.png" % target)
+    print("wrote %s (%d bytes, %dx%d)" % (target, len(data), width, height))
     return 0
 
 
